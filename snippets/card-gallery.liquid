@@ -28,36 +28,13 @@
       endif
     endfor
   endif
-  # Cyber Monday extra 10%: tagged "cyber-monday" (the Cyber Monday collection's rule) or
-  # "cyber-monday-extra-10", or listed in Theme settings → Black Friday (one handle per line).
+  # Cyber Monday extra 10%: only the products listed in Theme settings → Black Friday → "Cyber Monday —
+  # extra 10% products" (one handle per line; the sale sheet's "Further 10%" = YES items). Tags and
+  # Cyber Monday collection membership are deliberately ignored.
   assign cm_extra_list = settings.bf_cm_extra_handles | newline_to_br | strip_newlines | replace: '<br />', ',' | remove: ' ' | downcase | prepend: ',' | append: ','
   assign cm_extra_needle = product.handle | prepend: ',' | append: ','
   assign is_cm_extra = false
-  if is_bf_tagged
-    if cm_extra_list contains cm_extra_needle
-      assign is_cm_extra = true
-    endif
-    for product_tag in product.tags
-      assign product_tag_normalized = product_tag | downcase | strip
-      if product_tag_normalized == 'cyber-monday' or product_tag_normalized == 'cyber-monday-extra-10'
-        assign is_cm_extra = true
-        break
-      endif
-    endfor
-  endif
-  # Products in the "Cyber Monday" collection (handle cyber-monday, tag cyber-monday) are the
-  # extra-10% items: on Cyber Monday, Black Friday items among them get the double badge
-  # (Black Friday % + −10% ADDITIONAL).
-  assign in_cm_collection = false
-  if product != blank
-    for associated_collection in product.collections
-      if associated_collection.handle == 'cyber-monday'
-        assign in_cm_collection = true
-        break
-      endif
-    endfor
-  endif
-  if in_cm_collection and is_bf_tagged
+  if is_bf_tagged and cm_extra_list contains cm_extra_needle
     assign is_cm_extra = true
   endif
   assign bf_discount_percent = 0
