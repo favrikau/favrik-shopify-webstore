@@ -184,14 +184,13 @@
             {{- bf_discount_percent }}% OFF
           {%- endif -%}
         </span>
-        {%- if show_pickup_only != true -%}
-          <span
-            class="product-price__tag product-price__tag--cm-extra{% if is_cm_extra %} product-price__tag--cm-extra-tagged{% endif %}"
-            data-cm-extra
-          >
-            −10% ADDITIONAL
-          </span>
-        {%- endif -%}
+        {%- comment -%} Product page: "−10% ADDITIONAL"; cart lines (show_pickup_only): "EXTRA 10%". {%- endcomment -%}
+        <span
+          class="product-price__tag product-price__tag--cm-extra{% if is_cm_extra %} product-price__tag--cm-extra-tagged{% endif %}"
+          data-cm-extra
+        >
+          {%- if show_pickup_only -%}EXTRA 10%{%- else -%}−10% ADDITIONAL{%- endif -%}
+        </span>
       </span>
       <span
         class="product-price__tag product-price__tag--bf-off"
