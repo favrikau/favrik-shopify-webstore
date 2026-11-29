@@ -29,3 +29,14 @@
     })();
   </script>
 {%- endif -%}
+
+{%- comment -%}
+  Temporary: the Cyber Monday collection (/collections/cyber-monday) sends visitors to the homepage
+  except on Cyber Monday itself (<html data-bf-phase="monday">: 12am 30 Nov – 12am 1 Dec, Melbourne,
+  or ?bf_preview=monday), when the Monday links point to it. Not in the theme editor.
+{%- endcomment -%}
+{%- if template.name == 'collection' and collection.handle == 'cyber-monday' and request.design_mode == false -%}
+  <script>
+    if (document.documentElement.dataset.bfPhase !== 'monday') location.replace({{ routes.root_url | json }});
+  </script>
+{%- endif -%}
