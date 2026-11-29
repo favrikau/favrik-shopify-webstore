@@ -68,9 +68,11 @@
     %}
     <ul class="catalog-nav-drawer__list list-unstyled">
       {%- if settings.bf_enabled -%}
+        {%- capture cm_url -%}{%- render 'cyber-monday-collection-url' -%}{%- endcapture -%}
         <li class="catalog-nav-drawer__bf">
           <a
             href="{{ bf_url }}"
+            data-bf-href-monday="{{ cm_url | strip }}"
             class="catalog-nav-drawer__link catalog-nav-drawer__link--bf{% if current_handle == bf_handle %} catalog-nav-drawer__link--active{% endif %}"
             {% if current_handle == bf_handle %}aria-current="page"{% endif %}
           >
@@ -349,6 +351,12 @@
   .catalog-nav-drawer__link--bf.catalog-nav-drawer__link--active {
     color: #8a0b10;
     font-weight: 400;
+  }
+
+  /* Cyber Monday: Klein-style ultramarine. */
+  html[data-bf-phase='monday'] .catalog-nav-drawer__link--bf,
+  html[data-bf-phase='monday'] .catalog-nav-drawer__link--bf.catalog-nav-drawer__link--active {
+    color: #201bc2;
   }
 
   @media screen and (min-width: 750px) {

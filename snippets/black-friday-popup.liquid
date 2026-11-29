@@ -30,6 +30,9 @@
       <div class="bf-popup__phase" data-bf-phase-content="sale">
         <p class="bf-popup__eyebrow">{{ settings.bf_popup_eyebrow_sale | escape }}</p>
         <h2 class="bf-popup__heading" id="BlackFridayPopupHeading-sale">{{ settings.bf_popup_heading_sale | escape }}</h2>
+        {%- if settings.bf_popup_subheading_sale != blank -%}
+          <p class="bf-popup__subheading">{{ settings.bf_popup_subheading_sale | escape }}</p>
+        {%- endif -%}
         {%- if settings.bf_popup_offer_sale != blank -%}
           <p class="bf-popup__offer">{{ settings.bf_popup_offer_sale | escape }}</p>
         {%- endif -%}
@@ -45,6 +48,9 @@
       <div class="bf-popup__phase" data-bf-phase-content="monday" hidden>
         <p class="bf-popup__eyebrow">{{ settings.bf_popup_eyebrow_monday | escape }}</p>
         <h2 class="bf-popup__heading" id="BlackFridayPopupHeading-monday">{{ settings.bf_popup_heading_monday | escape }}</h2>
+        {%- if settings.bf_popup_subheading_monday != blank -%}
+          <p class="bf-popup__subheading">{{ settings.bf_popup_subheading_monday | escape }}</p>
+        {%- endif -%}
         {%- if settings.bf_popup_offer_monday != blank -%}
           <p class="bf-popup__offer">{{ settings.bf_popup_offer_monday | escape }}</p>
         {%- endif -%}
@@ -57,11 +63,24 @@
         {%- endif -%}
       </div>
 
-      <a class="bf-popup__cta" href="{{ bf_cta_link }}">{{ settings.bf_cta_label | escape }}</a>
+      {%- capture cm_cta_link -%}{%- render 'cyber-monday-collection-url' -%}{%- endcapture -%}
+      <a class="bf-popup__cta" href="{{ bf_cta_link }}" data-bf-href-monday="{{ cm_cta_link | strip }}">
+        <span data-bf-phase-content="sale">{{ settings.bf_cta_label | escape }}</span>
+        <span data-bf-phase-content="monday" hidden>{{ settings.bf_cta_label_monday | default: settings.bf_cta_label | escape }}</span>
+      </a>
       <button type="button" class="bf-popup__dismiss" data-bf-close>No thanks</button>
     </div>
   </dialog>
 
+  <script>
+    // Cyber Monday: links marked data-bf-href-monday (popup button, menu link, product-page label)
+    // go to the Cyber Monday collection instead of the Black Friday one.
+    if (document.documentElement.dataset.bfPhase === 'monday') {
+      document.querySelectorAll('[data-bf-href-monday]').forEach((link) => {
+        if (link.dataset.bfHrefMonday) link.href = link.dataset.bfHrefMonday;
+      });
+    }
+  </script>
   <script>
     (() => {
       const dialog = document.getElementById('BlackFridayPopup');
@@ -118,10 +137,12 @@
       const preview = new URLSearchParams(location.search).has('bf_preview');
       if (dialog.dataset.designMode === 'true' && !preview) return;
 
-      if (hasSeen(phase)) return;
+      // Preview links (?bf_preview=…) show it on every load, for review; real visitors once per session.
+      if (!preview && hasSeen(phase)) return;
 
       setPhase(phase);
       const show = () => {
+        if (preview) return open();
         if (hasSeen(phase)) return; // opened in another tab meanwhile
         markSeen(phase);
         open();
@@ -148,6 +169,11 @@
     background: var(--bf-bg);
     color: var(--bf-text);
     overflow: auto;
+  }
+
+  /* Cyber Monday popup: Klein-style ultramarine background (cream type; the button text follows it). */
+  .bf-popup[data-phase='monday'] {
+    --bf-bg: #201bc2;
   }
 
   .bf-popup::backdrop {
@@ -235,6 +261,18 @@
     text-transform: uppercase;
     text-wrap: balance;
     color: var(--bf-text);
+  }
+
+  /* Optional line under the heading ("Your wishlist isn't finished yet."), as written. */
+  .bf-popup__subheading {
+    margin: 0.5rem auto 0;
+    max-width: 24rem;
+    font-size: var(--favrik-body-size, 0.6875rem);
+    font-weight: 300;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    text-wrap: balance;
+    color: var(--bf-muted);
   }
 
   /* The offer is the biggest, boldest line in the popup. */

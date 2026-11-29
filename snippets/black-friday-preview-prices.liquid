@@ -1,6 +1,7 @@
 {% doc %}
-  PREVIEW ONLY: emulates Black Friday sale prices — on the Black Friday collection's cards and on
-  product pages — so the sale design can be reviewed before real sale (compare-at) prices are loaded.
+  PREVIEW ONLY: emulates sale prices — on the Black Friday collection's cards and on product pages —
+  so the design can be reviewed before real prices are loaded. ?bf_preview=sale emulates Black
+  Friday prices; ?bf_preview=monday uses the Cyber Monday import's prices (and the −10% ADDITIONAL boxes).
   Runs only on preview visits (<html data-bf-preview>: ?bf_preview=… or the local dev server),
   and only for products tagged "black-friday-2026" that don't have a real sale price yet. Real
   visitors on the live site never see emulated prices.
@@ -72,18 +73,82 @@
         if (price) showSalePrice(priceBlock, price, percent);
       };
 
+      const cardScope = onCollection ? 'product-card[data-bf-tagged]' : "[data-homepage-section='black-friday'] product-card[data-bf-tagged]";
+
+      // ---- Cyber Monday preview (?bf_preview=monday) -------------------------------------------
+      // Prices from the Cyber Monday import (assets/cyber-monday-preview-prices.json: handle →
+      // [price, compare-at, extra] in cents; extra = 1 for the extra-10% items, read from the CSV).
+      // Extra items get the double box: their Black Friday % (Monday price ÷ 0.9) and −10% ADDITIONAL.
+      const roundedPercent = (now, was) =>
+        Math.min(50, Math.max(5, Math.round(((was - now) / was) * 20) * 5)); // nearest 5, 5–50
+      const setText = (el, text) => {
+        if (el && el.textContent.trim() !== text) el.textContent = text; // no-op if unchanged (no loops)
+      };
+      /** Before / after price with explicit amounts (only touches the DOM when something changes). */
+      const showPrices = (scope, now, was) => {
+        const regular = scope.querySelector('.price__regular');
+        const salePrice = scope.querySelector('.price__sale');
+        if (!regular || !salePrice) return;
+        if (!regular.classList.contains('price__hidden')) regular.classList.add('price__hidden');
+        if (salePrice.classList.contains('price__hidden')) salePrice.classList.remove('price__hidden');
+        setText(salePrice.querySelector('.price-item--sale'), money(now));
+        setText(salePrice.querySelector('.compare-at-price'), money(was));
+      };
+      const handleFromPath = (path) => (String(path).split('/products/')[1] || '').split(/[/?#]/)[0];
+
+      const runMonday = (prices) => {
+        document.querySelectorAll(cardScope).forEach((card) => {
+          const link = card.querySelector('a[href*="/products/"]');
+          const entry = link && prices[handleFromPath(new URL(link.href, location.href).pathname)];
+          if (!entry) return;
+          const [now, was, extraTen] = entry;
+          showPrices(card, now, was);
+          const percent = extraTen ? roundedPercent(Math.round(now / 0.9), was) : roundedPercent(now, was);
+          setText(card.querySelector('[data-bf-discount]'), `−${percent}%`);
+          const extra = card.querySelector('[data-cm-extra]');
+          if (extra && extraTen) extra.setAttribute('data-cm-extra-preview', '');
+        });
+
+        const details = document.querySelector('.product-details');
+        const entry = details && prices[handleFromPath(location.pathname)];
+        if (!entry) return;
+        const [now, was, extraTen] = entry;
+        const priceBlock = details.querySelector('product-price');
+        if (priceBlock) showPrices(priceBlock, now, was);
+        const tag = details.querySelector('[data-bf-pdp-percent], [data-bf-pdp-discount]');
+        if (tag) {
+          const percent = extraTen ? roundedPercent(Math.round(now / 0.9), was) : roundedPercent(now, was);
+          setText(tag, `${percent}% OFF`);
+          const extra = details.querySelector('[data-cm-extra]');
+          if (extra && extraTen) extra.setAttribute('data-cm-extra-preview', '');
+        }
+      };
+
       let frame = 0;
-      const run = () => {
-        frame = 0;
-        const cardScope = onCollection ? 'product-card[data-bf-tagged]' : "[data-homepage-section='black-friday'] product-card[data-bf-tagged]";
+      const watch = (run) => {
+        run();
+        // Cards added later (filters, sorting, pagination) and variant changes on product pages.
+        new MutationObserver(() => {
+          if (!frame) frame = requestAnimationFrame(() => {
+            frame = 0;
+            run();
+          });
+        }).observe(document.body, { childList: true, subtree: true });
+      };
+
+      if (root.dataset.bfPhase === 'monday') {
+        fetch({{ 'cyber-monday-preview-prices.json' | asset_url | json }})
+          .then((response) => response.json())
+          .then((prices) => watch(() => runMonday(prices)))
+          .catch(() => {});
+        return;
+      }
+
+      // ---- Black Friday preview: emulated prices for tagged products without a sale price yet ----
+      watch(() => {
         document.querySelectorAll(cardScope).forEach(emulateCard);
         document.querySelectorAll('.product-details [data-bf-pdp-discount]').forEach(emulateProductPage);
-      };
-      run();
-      // Cards added later (filters, sorting, pagination).
-      new MutationObserver(() => {
-        if (!frame) frame = requestAnimationFrame(run);
-      }).observe(document.body, { childList: true, subtree: true });
+      });
     })();
   </script>
 {%- endif -%}

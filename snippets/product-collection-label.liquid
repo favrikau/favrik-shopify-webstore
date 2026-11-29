@@ -75,6 +75,36 @@
       break
     endif
   endfor
+  # Cyber Monday extra 10%: tagged "cyber-monday" (the Cyber Monday collection's rule) or
+  # "cyber-monday-extra-10", or listed in Theme settings → Black Friday (one handle per line).
+  assign cm_extra_list = settings.bf_cm_extra_handles | newline_to_br | strip_newlines | replace: '<br />', ',' | remove: ' ' | downcase | prepend: ',' | append: ','
+  assign cm_extra_needle = product.handle | prepend: ',' | append: ','
+  assign is_cm_extra = false
+  if is_bf_tagged
+    if cm_extra_list contains cm_extra_needle
+      assign is_cm_extra = true
+    endif
+    for product_tag in product.tags
+      assign product_tag_normalized = product_tag | downcase | strip
+      if product_tag_normalized == 'cyber-monday' or product_tag_normalized == 'cyber-monday-extra-10'
+        assign is_cm_extra = true
+        break
+      endif
+    endfor
+  endif
+  # Products in the "Cyber Monday" collection (handle cyber-monday, tag cyber-monday) are the
+  # extra-10% items: on Cyber Monday, Black Friday items among them get the double badge
+  # (Black Friday % + −10% ADDITIONAL).
+  assign in_cm_collection = false
+  for associated_collection in product.collections
+    if associated_collection.handle == 'cyber-monday'
+      assign in_cm_collection = true
+      break
+    endif
+  endfor
+  if in_cm_collection and is_bf_tagged
+    assign is_cm_extra = true
+  endif
   assign is_black_friday = false
   assign bf_discount_percent = 0
   if is_bf_tagged and is_on_sale
@@ -82,6 +112,13 @@
     assign bf_discount_percent = product.compare_at_price | minus: product.price | times: 100.0 | divided_by: product.compare_at_price
     # Show the nearest of 5, 10, 15 … 50 (e.g. 29% → 30%, 33% → 35%).
     assign bf_discount_percent = bf_discount_percent | divided_by: 5.0 | round | times: 5 | at_least: 5 | at_most: 50
+  endif
+  # Extra-10% items on Cyber Monday: show the Black Friday % (Monday price ÷ 0.9) next to −10% ADDITIONAL.
+  assign cm_base_percent = 0
+  if is_cm_extra and is_black_friday
+    assign cm_bf_price = product.price | times: 10.0 | divided_by: 9
+    assign cm_base_percent = product.compare_at_price | minus: cm_bf_price | times: 100.0 | divided_by: product.compare_at_price
+    assign cm_base_percent = cm_base_percent | divided_by: 5.0 | round | times: 5 | at_least: 5 | at_most: 50
   endif
   assign is_pickup_only = false
   if show_pickup_only
@@ -109,11 +146,14 @@
 {%- if output_mode == 'heading' -%}
   {%- if is_bf_tagged -%}
     {%- capture bf_collection_url -%}{%- render 'black-friday-collection-url' -%}{%- endcapture -%}
+    {%- capture cm_collection_url -%}{%- render 'cyber-monday-collection-url' -%}{%- endcapture -%}
     <a
       class="product-title__collection product-title__bf-tag{% unless is_on_sale %} product-title__bf-tag--unpriced{% endunless %}"
       href="{{ bf_collection_url | strip }}"
+      data-bf-href-monday="{{ cm_collection_url | strip }}"
     >
-      {{- 'Black Friday Sale' -}}
+      <span class="product-title__bf-label" data-bf-chip="sale">Black Friday Sale</span>
+      <span class="product-title__bf-label" data-bf-chip="monday">Cyber Monday Sale</span>
     </a>
   {%- endif -%}
   {%- if show_collection_heading -%}
@@ -148,8 +188,31 @@
         Time-gated: the red "NN% OFF" box only while a Black Friday phase is live
         (<html data-bf-phase>, 27–30 Nov); the regular SALE tag shows at any other time.
       {%- endcomment -%}
-      <span class="product-price__tag product-price__tag--black-friday">
-        {{- bf_discount_percent }}% OFF
+      {%- comment -%}
+        The % tag and (Cyber Monday, extra-10% items) the −10% ADDITIONAL tag share one red bar on
+        one row.
+      {%- endcomment -%}
+      <span class="product-price__bf-pair">
+        <span
+          class="product-price__tag product-price__tag--black-friday"
+          data-bf-pdp-percent
+          data-product-id="{{ product.id }}"
+          data-bf-price="{{ product.selected_or_first_available_variant.price }}"
+        >
+          {%- if cm_base_percent > 0 -%}
+            <span data-bf-pct="sale">{{ bf_discount_percent }}% OFF</span><span data-bf-pct="monday">{{ cm_base_percent }}% OFF</span>
+          {%- else -%}
+            {{- bf_discount_percent }}% OFF
+          {%- endif -%}
+        </span>
+        {%- if show_pickup_only != true -%}
+          <span
+            class="product-price__tag product-price__tag--cm-extra{% if is_cm_extra %} product-price__tag--cm-extra-tagged{% endif %}"
+            data-cm-extra
+          >
+            −10% ADDITIONAL
+          </span>
+        {%- endif -%}
       </span>
       <span
         class="product-price__tag product-price__tag--bf-off"
@@ -211,7 +274,7 @@
     background: transparent;
   }
 
-  /* Black Friday discount under the price: solid red "NN% OFF". Only during a Black Friday
+  /* Black Friday / Cyber Monday discount under the price: solid red "NN% OFF". Only during a Black Friday
      phase; otherwise the tagged product shows the regular SALE tag. */
   .product-price__tag--black-friday {
     display: none;
@@ -222,6 +285,57 @@
   }
 
   html[data-bf-phase] .product-price__tag--bf-off {
+    display: none;
+  }
+
+  /* "20% OFF | −10% ADDITIONAL": one red bar on one row, split by a hairline. */
+  .product-price__bf-pair {
+    display: none; /* only during a phase, so it never leaves an empty gap in the label row */
+    flex-wrap: nowrap;
+    align-items: stretch;
+  }
+
+  html[data-bf-phase] .product-price__bf-pair {
+    display: inline-flex;
+  }
+
+  .product-price__tag.product-price__tag--cm-extra {
+    display: none;
+    border-color: #8a0b10;
+    border-left-color: rgb(255 255 255 / 0.45);
+    background: #8a0b10;
+    color: #ffffff;
+    letter-spacing: 0.06em;
+  }
+
+  html[data-bf-phase='monday'] .product-price__tag.product-price__tag--cm-extra-tagged,
+  html[data-bf-phase='monday'][data-bf-preview] .product-price__tag.product-price__tag--cm-extra[data-cm-extra-preview] {
+    display: inline-flex;
+  }
+
+  html:not([data-bf-phase='monday']) .product-price__tag--black-friday [data-bf-pct='monday'],
+  html[data-bf-phase='monday'] .product-price__tag--black-friday [data-bf-pct='sale'] {
+    display: none;
+  }
+
+  /* Cyber Monday: the % tag (and −10% ADDITIONAL) outlined in ultramarine with ultramarine text.
+     The full `border` is set here: the base tag border uses --product-price-tag-color, which these
+     tags don't set, so it would otherwise have no outline. The % tag's right edge is the divider. */
+  html[data-bf-phase='monday'] .product-price__tag.product-price__tag--black-friday,
+  html[data-bf-phase='monday'] .product-price__tag.product-price__tag--bf-unpriced,
+  html[data-bf-phase='monday'] .product-price__tag.product-price__tag--cm-extra {
+    border: 1px solid #201bc2;
+    background: transparent;
+    color: #201bc2;
+  }
+
+  html[data-bf-phase='monday'] .product-price__tag.product-price__tag--cm-extra {
+    border-left-width: 0;
+  }
+
+  /* Label above the title follows the phase: Black Friday Sale / Cyber Monday Sale. */
+  html:not([data-bf-phase='monday']) .product-title__bf-label[data-bf-chip='monday'],
+  html[data-bf-phase='monday'] .product-title__bf-label[data-bf-chip='sale'] {
     display: none;
   }
 

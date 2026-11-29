@@ -28,11 +28,51 @@
       endif
     endfor
   endif
+  # Cyber Monday extra 10%: tagged "cyber-monday" (the Cyber Monday collection's rule) or
+  # "cyber-monday-extra-10", or listed in Theme settings → Black Friday (one handle per line).
+  assign cm_extra_list = settings.bf_cm_extra_handles | newline_to_br | strip_newlines | replace: '<br />', ',' | remove: ' ' | downcase | prepend: ',' | append: ','
+  assign cm_extra_needle = product.handle | prepend: ',' | append: ','
+  assign is_cm_extra = false
+  if is_bf_tagged
+    if cm_extra_list contains cm_extra_needle
+      assign is_cm_extra = true
+    endif
+    for product_tag in product.tags
+      assign product_tag_normalized = product_tag | downcase | strip
+      if product_tag_normalized == 'cyber-monday' or product_tag_normalized == 'cyber-monday-extra-10'
+        assign is_cm_extra = true
+        break
+      endif
+    endfor
+  endif
+  # Products in the "Cyber Monday" collection (handle cyber-monday, tag cyber-monday) are the
+  # extra-10% items: on Cyber Monday, Black Friday items among them get the double badge
+  # (Black Friday % + −10% ADDITIONAL).
+  assign in_cm_collection = false
+  if product != blank
+    for associated_collection in product.collections
+      if associated_collection.handle == 'cyber-monday'
+        assign in_cm_collection = true
+        break
+      endif
+    endfor
+  endif
+  if in_cm_collection and is_bf_tagged
+    assign is_cm_extra = true
+  endif
   assign bf_discount_percent = 0
   if is_bf_tagged and product.compare_at_price > product.price
     assign bf_discount_percent = product.compare_at_price | minus: product.price | times: 100.0 | divided_by: product.compare_at_price
     # Show the nearest of 5, 10, 15 … 50 (e.g. 29% → 30%, 33% → 35%).
     assign bf_discount_percent = bf_discount_percent | divided_by: 5.0 | round | times: 5 | at_least: 5 | at_most: 50
+  endif
+  # Extra-10% items on Cyber Monday: the red box shows the Black Friday % (from the Black Friday
+  # price, i.e. Monday price ÷ 0.9) joined to a red −10% ADDITIONAL box — e.g. −20% | −10% ADDITIONAL.
+  assign cm_base_percent = 0
+  if is_cm_extra and bf_discount_percent > 0
+    assign cm_bf_price = product.price | times: 10.0 | divided_by: 9
+    assign cm_base_percent = product.compare_at_price | minus: cm_bf_price | times: 100.0 | divided_by: product.compare_at_price
+    assign cm_base_percent = cm_base_percent | divided_by: 5.0 | round | times: 5 | at_least: 5 | at_most: 50
   endif
 
   # Check if product has badges and determine position
@@ -241,12 +281,25 @@
       Time-gated (CSS): only during a Black Friday phase. Empty for tagged products without a
       sale price yet; the preview fills it with an emulated percentage.
     {%- endcomment -%}
-    <span
-      class="card-gallery__bf-discount{% if bf_discount_percent == 0 %} card-gallery__bf-discount--unpriced{% endif %}"
-      data-bf-discount
-      {% if bf_discount_percent > 0 %}aria-label="{{ bf_discount_percent }}% off"{% endif %}
-    >
-      {%- if bf_discount_percent > 0 -%}−{{ bf_discount_percent }}%{%- endif -%}
+    <span class="card-gallery__bf-tags">
+      <span
+        class="card-gallery__bf-discount{% if bf_discount_percent == 0 %} card-gallery__bf-discount--unpriced{% endif %}"
+        data-bf-discount
+        {% if bf_discount_percent > 0 %}aria-label="{{ bf_discount_percent }}% off"{% endif %}
+      >
+        {%- if cm_base_percent > 0 -%}
+          <span data-bf-pct="sale">−{{ bf_discount_percent }}%</span><span data-bf-pct="monday">−{{ cm_base_percent }}%</span>
+        {%- elsif bf_discount_percent > 0 -%}
+          −{{ bf_discount_percent }}%
+        {%- endif -%}
+      </span>
+      <span
+        class="card-gallery__cm-extra{% if is_cm_extra %} card-gallery__cm-extra--tagged{% endif %}"
+        data-cm-extra
+        aria-label="Additional 10% off"
+      >
+        −10% ADDITIONAL
+      </span>
     </span>
   {%- endif -%}
   {{ children }}
@@ -269,13 +322,27 @@
     display: none;
   }
 
-  /* Black Friday: discount percentage in a red box, bottom-right of the image (same inset as the
+  /* Black Friday / Cyber Monday: discount percentage in a red box, bottom-right of the image (same inset as the
      top-right chips). Only during a Black Friday phase; unpriced ones only in preview. */
-  .card-gallery__bf-discount {
+  .card-gallery__bf-tags {
     position: absolute;
     right: 0.875rem;
     bottom: 0.875rem;
     z-index: 3;
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 0; /* "−20% | −10% ADDITIONAL": one red bar on one row, split by a hairline */
+    pointer-events: none;
+  }
+
+  /* Box text follows the phase (extra-10% items show their Black Friday % on Cyber Monday). */
+  html:not([data-bf-phase='monday']) .card-gallery__bf-discount [data-bf-pct='monday'],
+  html[data-bf-phase='monday'] .card-gallery__bf-discount [data-bf-pct='sale'] {
+    display: none;
+  }
+
+  .card-gallery__bf-discount {
     display: none;
     padding: 0.2rem 0.4rem;
     border-radius: 0;
@@ -286,6 +353,7 @@
     font-weight: 400;
     line-height: 1.2;
     letter-spacing: 0.06em;
+    white-space: nowrap;
     pointer-events: none;
   }
 
@@ -294,8 +362,42 @@
     display: block;
   }
 
+  /* Cyber Monday: −10% ADDITIONAL joined to the red % box on the extra-10% items — same red, one
+     row, hairline between. Only on Cyber Monday (and on preview links). */
+  .card-gallery__cm-extra {
+    display: none;
+    padding: 0.2rem 0.4rem;
+    border-left: 0.5px solid rgb(255 255 255 / 0.45);
+    background: #8a0b10;
+    color: #ffffff;
+    font-family: var(--font-body--family);
+    font-size: 0.625rem;
+    font-weight: 400;
+    line-height: 1.2;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+  }
+
+  html[data-bf-phase='monday'] .card-gallery__cm-extra--tagged,
+  html[data-bf-phase='monday'][data-bf-preview] .card-gallery__cm-extra[data-cm-extra-preview] {
+    display: block;
+  }
+
+  /* Cyber Monday: the % bar (and −10% ADDITIONAL) outlined in ultramarine with ultramarine text,
+     no fill. The % box's right edge is the divider. */
+  html[data-bf-phase='monday'] .card-gallery__bf-discount,
+  html[data-bf-phase='monday'] .card-gallery__cm-extra {
+    border: 1px solid #201bc2;
+    background: transparent;
+    color: #201bc2;
+  }
+
+  html[data-bf-phase='monday'] .card-gallery__cm-extra {
+    border-left-width: 0;
+  }
+
   @media screen and (max-width: 749px) {
-    .card-gallery__bf-discount {
+    .card-gallery__bf-tags {
       right: 0.75rem;
       bottom: 1.25rem;
     }

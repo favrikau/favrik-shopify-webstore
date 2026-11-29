@@ -1872,7 +1872,7 @@
         "type": "text",
         "id": "bf_banner_monday",
         "label": "Banner — Cyber Monday",
-        "default": "Cyber Monday • Extra 10% off selected styles"
+        "default": "CYBER MONDAY | AN EXTRA 10% OFF SELECTED STYLES"
       },
       {
         "type": "header",
@@ -1889,6 +1889,11 @@
         "id": "bf_popup_heading_sale",
         "label": "Sale — heading",
         "default": "Your favourites, for less."
+      },
+      {
+        "type": "text",
+        "id": "bf_popup_subheading_sale",
+        "label": "Sale — subheading (optional)"
       },
       {
         "type": "text",
@@ -1911,36 +1916,55 @@
         "type": "text",
         "id": "bf_popup_eyebrow_monday",
         "label": "Cyber Monday — small title",
-        "default": "Cyber Monday"
+        "default": "The Cyber Monday Edit"
       },
       {
         "type": "text",
         "id": "bf_popup_heading_monday",
         "label": "Cyber Monday — heading",
-        "default": "Extra 10% off"
+        "default": "One More Day. One More Edit."
+      },
+      {
+        "type": "text",
+        "id": "bf_popup_subheading_monday",
+        "label": "Cyber Monday — subheading (optional)",
+        "default": "Your wishlist isn’t finished yet."
       },
       {
         "type": "text",
         "id": "bf_popup_offer_monday",
-        "label": "Cyber Monday — offer (under the heading, optional)"
+        "label": "Cyber Monday — offer (under the heading, optional)",
+        "default": "Further 10% off selected styles"
       },
       {
         "type": "text",
         "id": "bf_popup_date_monday",
-        "label": "Cyber Monday — date",
-        "default": "Monday 30 November"
+        "label": "Cyber Monday — date (optional)"
       },
       {
         "type": "textarea",
         "id": "bf_popup_text_monday",
         "label": "Cyber Monday — text",
-        "default": "On selected styles, on top of their Black Friday price. One day only."
+        "default": "A little extra for your wardrobe. Discover our Cyber Monday selection, available for one day only."
       },
       {
         "type": "text",
         "id": "bf_cta_label",
-        "label": "Button label",
+        "label": "Sale — button label",
         "default": "Shop the sale"
+      },
+      {
+        "type": "text",
+        "id": "bf_cta_label_monday",
+        "label": "Cyber Monday — button label",
+        "default": "Shop Cyber Monday"
+      },
+      {
+        "type": "textarea",
+        "id": "bf_cm_extra_handles",
+        "label": "Cyber Monday — extra 10% products",
+        "info": "Product handles (the end of the product URL), one per line. On Cyber Monday these show −10% ADDITIONAL next to their Black Friday %. Products tagged cyber-monday-extra-10 do too.",
+        "default": "sketch-in-love-suede-ballet-sneakers\nsignature-striped-cotton-shirt\npremium-drawstring-vegan-leather-jacket\nrosie-frill-fleece-jogger-pants\njenna-v-neck-knit-sweater\ngrommet-wrap-wide-leg-pants\nsoft-button-knit-dress-and-shawl-set\nleopard-print-hobo-bag\nrowan-collar-zip-knit\nsydney-pickup-only-striped-cuff-button-down-cardigan\nberlin-golden-button-wool-coat\nsheer-heart-blouse\npremium-floral-eyelet-cardigan\naran-wool-blend-sweater\nargyle-chunky-knit-sweater\nbelle-frill-hem-knit-top\nbow-tie-cropped-jacket\ncape-wool-muffler-knit-set\nchelsea-v-neck-knit-cardigan\nditsy-floral-cotton-nightdress\ndouble-collar-ribbed-knit-polo-top\ndouble-faced-wool-long-coat\ndual-soft-button-cardigan\neden-plaid-cotton-shirt\nstitched-denim-brown-skirt\nharlow-alpaca-stripe-sweater\nmoana-oversized-v-neck-jumper\npremium-lauren-real-suede-loafers\nshawl-collar-wool-half-coat\nwrap-tie-boucle-knit-cardigan\nyellow-drawstring-sheer-shirt\nelodie-eyelet-blouse\nclara-cable-cardigan\nlovely-blouse-and-skirt-set"
       },
       {
         "type": "url",

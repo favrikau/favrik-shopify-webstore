@@ -123,7 +123,8 @@
     <div class="product-card__badges">
       {% if is_bf_tagged %}
         <span class="product-card__bf-badge{% unless is_on_sale %} product-card__bf-badge--unpriced{% endunless %}">
-          BLACK FRIDAY SALE
+          <span class="product-card__bf-badge-label" data-bf-chip="sale">BLACK FRIDAY SALE</span>
+          <span class="product-card__bf-badge-label" data-bf-chip="monday">CYBER MONDAY SALE</span>
         </span>
       {% endif %}
       {% if is_on_sale %}
@@ -247,6 +248,18 @@
 
   html[data-bf-phase] .product-card__bf-badge {
     display: flex;
+  }
+
+  /* Cyber Monday: the chip turns Klein-style ultramarine with white text. */
+  html[data-bf-phase='monday'] .product-card__bf-badge {
+    background: #201bc2;
+    color: #ffffff;
+  }
+
+  /* Chip text follows the phase: BLACK FRIDAY SALE (27–29 Nov), CYBER MONDAY SALE (30 Nov). */
+  html[data-bf-phase='sale'] .product-card__bf-badge-label[data-bf-chip='monday'],
+  html[data-bf-phase='monday'] .product-card__bf-badge-label[data-bf-chip='sale'] {
+    display: none;
   }
 
   html[data-bf-phase] .product-card__sale-badge--bf-tagged {

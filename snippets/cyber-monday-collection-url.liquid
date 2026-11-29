@@ -1,0 +1,14 @@
+{% doc %}
+  Outputs the Cyber Monday collection URL: the "Cyber Monday" collection (handle cyber-monday) once
+  it exists, otherwise the Black Friday collection. Used by the Cyber Monday popup button, menu link
+  and the "Cyber Monday Sale" label on product pages (swapped in on Cyber Monday only).
+{% enddoc %}
+
+{%- liquid
+  assign cm_target = collections['cyber-monday']
+  if cm_target != blank and cm_target.id != blank
+    echo cm_target.url
+  else
+    render 'black-friday-collection-url'
+  endif
+-%}
