@@ -21,9 +21,9 @@
       assign randomize_products = false
       assign max_items = 16
       assign homepage_section_key = 'best-sellers'
-    elsif section.settings.heading_en == 'Black Friday Sale'
-      # Black Friday: up to 16 in collection order. Only displayed during a Black Friday phase
-      # (<html data-bf-phase>, 27–30 Nov) or a ?bf_preview link — see the CSS below.
+    elsif section.settings.heading_en == 'Black Friday Sale' or section.settings.heading_en == 'Cyber Monday Sale'
+      # Black Friday / Cyber Monday sale carousel: up to 16 in collection order. Only displayed
+      # during a sale phase (<html data-bf-phase>, 27–30 Nov) or a ?bf_preview link — see the CSS below.
       assign homepage_product_carousel = true
       assign randomize_products = false
       assign max_items = 16

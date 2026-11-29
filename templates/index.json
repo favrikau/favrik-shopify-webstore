@@ -209,7 +209,7 @@
       "settings": {
         "show_shop_button": true,
         "shop_button_label": "Shop now",
-        "collection": "black-friday-sale",
+        "collection": "cyber-monday",
         "layout_type": "carousel",
         "carousel_on_mobile": true,
         "max_products": 8,
@@ -225,12 +225,12 @@
         "gap": 28,
         "background_color": "{{ settings.color_palette.background }}",
         "show_bilingual_heading": true,
-        "heading_en": "Black Friday Sale",
+        "heading_en": "Cyber Monday Sale",
         "heading_ko": "",
         "heading_color": "#302118",
         "padding-block-start": 48,
         "padding-block-end": 48,
-        "shop_button_link": "shopify://collections/black-friday-sale"
+        "shop_button_link": "shopify://collections/cyber-monday"
       }
     },
     "product_list_fa6P9H": {
