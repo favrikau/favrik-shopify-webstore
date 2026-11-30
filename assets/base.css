@@ -1129,8 +1129,8 @@ body:has(.header[transparent]) .content-for-layout[data-template='index']
     padding-block-end: var(--homepage-mobile-section-gap);
   }
 
-  /* Phone section order: hero → Black Friday (only during the sale) → Best Sellers → categories →
-     Signature → Shop Insta.
+  /* Phone section order: hero → Best Sellers → categories → Shop Insta → Signature.
+     (The Black Friday / Cyber Monday carousel, when switched on, goes straight after the hero.)
      (Desktop keeps the template order.) Sections are matched by their template keys. */
   .content-for-layout[data-template='index'] {
     display: flex;
@@ -1146,11 +1146,11 @@ body:has(.header[transparent]) .content-for-layout[data-template='index']
   .content-for-layout[data-template='index'] > [id$='__product_list_black_friday'] { order: 2; }
   .content-for-layout[data-template='index'] > [id$='__product_list_best_sellers'] { order: 3; }
   .content-for-layout[data-template='index'] > [id$='__category_hero_grid'] { order: 4; }
-  .content-for-layout[data-template='index'] > [id$='__product_list_fa6P9H'] { order: 5; }
-  .content-for-layout[data-template='index'] > [id$='__shop_social'] { order: 6; }
+  .content-for-layout[data-template='index'] > [id$='__shop_social'] { order: 5; }
+  .content-for-layout[data-template='index'] > [id$='__product_list_fa6P9H'] { order: 6; }
 
-  /* Shop Insta is the last homepage section on phones: no gap before the footer. */
-  .content-for-layout[data-template='index'] > [id$='__shop_social'] .section.spacing-style {
+  /* Signature is the last homepage section on phones: no gap before the footer. */
+  .content-for-layout[data-template='index'] > [id$='__product_list_fa6P9H'] .section.spacing-style {
     --padding-block-end: 0px;
     padding-block-end: 0;
   }
